@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  voice-assistant:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - OLLAMA_BASE=http://host.docker.internal:11434
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - FB_PAGE_ACCESS_TOKEN=${FB_PAGE_ACCESS_TOKEN}
+      - FB_VERIFY_TOKEN=${FB_VERIFY_TOKEN}
+      - ENVIRONMENT=production
+      - DEBUG=False
+    volumes:
+      - ./tmp_files:/app/tmp_files
+      - ./memory_store.json:/app/memory_store.json
+      - ./conversations.json:/app/conversations.json
+    restart: unless-stopped
+    networks:
+      - voice-assistant-network
+
+  # Optional: Run Ollama in Docker
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    restart: unless-stopped
+    networks:
+      - voice-assistant-network
+
+networks:
+  voice-assistant-network:
+    driver: bridge
+
+volumes:
+  ollama-data:

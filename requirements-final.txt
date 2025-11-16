@@ -1,0 +1,62 @@
+# Final Production Requirements - Voice Assistant
+# Hybrid approach: Browser Web Speech API + Silero TTS (optional)
+
+# ============================================
+# CORE WEB FRAMEWORK (Required)
+# ============================================
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+python-multipart==0.0.6
+websockets==12.0
+
+# ============================================
+# CONFIGURATION & VALIDATION (Required)
+# ============================================
+pydantic==2.5.3
+pydantic-settings==2.1.0
+python-dotenv==1.0.0
+
+# ============================================
+# HTTP & ASYNC (Required)
+# ============================================
+requests==2.31.0
+aiofiles==23.2.1
+
+# ============================================
+# UTILITIES (Required)
+# ============================================
+python-dateutil==2.8.2
+
+# ============================================
+# AI/ML STACK (Required for voice features)
+# ============================================
+# PyTorch - for Silero models (CPU version)
+torch==2.1.2
+torchaudio==2.1.2
+
+# Audio processing
+scipy==1.11.4
+
+# ============================================
+# OPTIONAL DEPENDENCIES
+# ============================================
+
+# For Telegram Bot (uncomment if needed)
+# python-telegram-bot==20.7
+
+# For audio format conversion (uncomment if needed)
+# ffmpeg-python==0.2.0
+
+# ============================================
+# NOTES
+# ============================================
+# 
+# Voice Input: Uses browser's Web Speech API (no server STT needed)
+# Voice Output Options:
+#   1. Browser Speech Synthesis API (default, no dependencies)
+#   2. Silero TTS (optional, PyTorch-based, auto-downloads models)
+#
+# Total size: ~150MB (mostly PyTorch)
+# No external binaries required!
+# Works perfectly on Windows without chocolatey/espeak/ffmpeg
+#

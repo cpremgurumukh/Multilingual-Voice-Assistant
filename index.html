@@ -1,0 +1,181 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Assignment 3 - Voice Assistant (Ollama MVP)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <style>
+    body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial; display:flex; align-items:center; justify-content:center; height:100vh; margin:0; background:#f6f8fb; }
+    .card { background: #fff; padding: 24px; border-radius:12px; width: 96%; max-width:720px; box-shadow: 0 6px 24px rgba(20,30,60,0.08); }
+    h1 { margin:0 0 12px 0; font-size:20px; }
+    .controls { display:flex; gap:12px; margin-bottom:12px; align-items:center; }
+    select, button { padding:8px 12px; border-radius:8px; border:1px solid #e6e9ef; background:#fff; }
+    #record { background:#006eff; color:white; border:none; cursor:pointer; padding:10px 16px; border-radius:8px; font-weight:600; }
+    #record.recording { background:#ff4d4f; }
+    #status { margin-top:10px; color:#555; }
+    #log { margin-top:12px; border-top:1px dashed #eceef5; padding-top:12px; color:#222; }
+    p { margin:6px 0; }
+    pre { background:#f4f6fb; padding:10px; border-radius:8px; overflow:auto; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🎙️ Voice Assistant (Ollama MVP)</h1>
+
+    <div class="controls">
+      <label>Language:</label>
+      <select id="lang">
+        <option value="en-US">English (US)</option>
+        <option value="hi-IN">Hindi (India)</option>
+        <option value="te-IN">Telugu (India)</option>
+        <option value="ta-IN">Tamil (India)</option>
+      </select>
+
+      <label>Model:</label>
+      <select id="model">
+        <option value="llama3">llama3</option>
+        <option value="gemma:2b">gemma:2b</option>
+      </select>
+
+      <button id="record">Hold to Talk</button>
+    </div>
+
+    <div id="status">Status: idle</div>
+
+    <div id="log">
+      <p><strong>You said:</strong></p>
+      <pre id="userText">...</pre>
+      <p><strong>AI replied:</strong></p>
+      <pre id="aiText">...</pre>
+      <p id="toolInfo"></p>
+    </div>
+
+    <p style="margin-top:12px;color:#666;font-size:13px;">
+      Tip: Hold the button, speak naturally, release to process. Use example: "Remember my favourite color is blue" then "What is my favourite color?"
+    </p>
+  </div>
+
+<script>
+  window.SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!window.SpeechRecognition) {
+    alert("SpeechRecognition not supported. Use Chrome/Edge.");
+  }
+  if (!('speechSynthesis' in window)) {
+    alert("SpeechSynthesis not supported. Use Chrome/Edge.");
+  }
+
+  const recognition = new window.SpeechRecognition();
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  const recordBtn = document.getElementById('record');
+  const statusEl = document.getElementById('status');
+  const userTextEl = document.getElementById('userText');
+  const aiTextEl = document.getElementById('aiText');
+  const toolInfoEl = document.getElementById('toolInfo');
+  const langSel = document.getElementById('lang');
+  const modelSel = document.getElementById('model');
+
+  let isRecording = false;
+
+  recordBtn.addEventListener('mousedown', startRecording);
+  recordBtn.addEventListener('touchstart', startRecording);
+  recordBtn.addEventListener('mouseup', stopRecording);
+  recordBtn.addEventListener('touchend', stopRecording);
+  recordBtn.addEventListener('mouseleave', () => { if (isRecording) stopRecording(); });
+
+  function startRecording() {
+    try {
+      recognition.lang = langSel.value;
+      recognition.start();
+      isRecording = true;
+      recordBtn.classList.add('recording');
+      recordBtn.textContent = 'Listening...';
+      statusEl.textContent = 'Listening...';
+      userTextEl.textContent = '...';
+      aiTextEl.textContent = '...';
+      toolInfoEl.textContent = '';
+    } catch (e) {
+      console.error(e);
+      statusEl.textContent = 'Error starting microphone';
+    }
+  }
+
+  function stopRecording() {
+    try {
+      recognition.stop();
+      isRecording = false;
+      recordBtn.classList.remove('recording');
+      recordBtn.textContent = 'Hold to Talk';
+      statusEl.textContent = 'Processing...';
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  recognition.onresult = function(event) {
+    const transcript = event.results[0][0].transcript;
+    userTextEl.textContent = transcript;
+    statusEl.textContent = 'Sending to backend...';
+    sendToBackend(transcript);
+  };
+
+  recognition.onerror = function(event) {
+    statusEl.textContent = 'Speech error: ' + event.error;
+  };
+
+  async function sendToBackend(text) {
+    const payload = { text: text, language: langSel.value, model: modelSel.value };
+    try {
+      const resp = await fetch('http://localhost:8000/api/chat', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+      if (!resp.ok) {
+        statusEl.textContent = 'Backend error';
+        const txt = await resp.text();
+        aiTextEl.textContent = txt;
+        return;
+      }
+      const data = await resp.json();
+      const reply = data.reply || '[no reply]';
+      aiTextEl.textContent = reply;
+      if (data.tool_calls && data.tool_calls.length > 0) {
+        toolInfoEl.textContent = `Tools: ${data.tool_calls.map(t => t.tool).join(', ')}`;
+      } else {
+        toolInfoEl.textContent = '';
+      }
+      statusEl.textContent = 'Speaking reply...';
+      speak(reply, data.language || langSel.value);
+    } catch (e) {
+      console.error(e);
+      statusEl.textContent = 'Error contacting backend';
+    }
+  }
+
+  function speak(text, lang) {
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = lang;
+    const voices = window.speechSynthesis.getVoices();
+    const exact = voices.find(v => v.lang === lang);
+    if (exact) utter.voice = exact;
+    else {
+      const prefix = lang.split('-')[0];
+      const v2 = voices.find(v => v.lang && v.lang.startsWith(prefix));
+      if (v2) utter.voice = v2;
+    }
+    utter.onend = () => statusEl.textContent = 'Status: idle';
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utter);
+  }
+
+  window.speechSynthesis.onvoiceschanged = function() {
+    window.speechSynthesis.getVoices();
+  };
+</script>
+</body>
+</html>

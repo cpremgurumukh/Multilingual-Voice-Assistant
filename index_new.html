@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Assistant</title>
+    <style>
+        body { font-family: Arial; background: #667eea; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .box { background: white; padding: 40px; border-radius: 20px; max-width: 500px; width: 100%; }
+        h1 { text-align: center; color: #667eea; }
+        select, button { width: 100%; padding: 15px; margin: 10px 0; font-size: 16px; border-radius: 10px; border: 2px solid #ddd; }
+        button { background: #667eea; color: white; cursor: pointer; font-weight: bold; }
+        button.rec { background: #e74c3c; }
+        .status { text-align: center; padding: 15px; background: #f0f0f0; border-radius: 10px; margin: 15px 0; }
+        .chat { background: #f9f9f9; padding: 20px; border-radius: 10px; min-height: 200px; margin-top: 20px; }
+        .msg { padding: 10px; margin: 10px 0; border-radius: 8px; }
+        .user { background: #e3f2fd; }
+        .ai { background: #f3e5f5; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h1>🎤 Voice Assistant</h1>
+        <select id="lang">
+            <option value="en-US">English</option>
+            <option value="hi-IN">हिन्दी</option>
+            <option value="te-IN">తెలుగు</option>
+            <option value="ta-IN">தமிழ்</option>
+        </select>
+        <button id="btn">Hold to Speak</button>
+        <div class="status" id="status">Ready</div>
+        <div class="chat" id="chat"></div>
+    </div>
+
+    <script>
+        const rec = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+        const btn = document.getElementById('btn');
+        const status = document.getElementById('status');
+        const chat = document.getElementById('chat');
+        const lang = document.getElementById('lang');
+        let recording = false;
+
+        btn.onmousedown = () => {
+            rec.lang = lang.value;
+            rec.start();
+            recording = true;
+            btn.classList.add('rec');
+            btn.textContent = 'Listening...';
+            status.textContent = 'Listening...';
+        };
+
+        btn.onmouseup = () => {
+            rec.stop();
+            recording = false;
+            btn.classList.remove('rec');
+            btn.textContent = 'Hold to Speak';
+            status.textContent = 'Processing...';
+        };
+
+        rec.onresult = async (e) => {
+            const text = e.results[0][0].transcript;
+            chat.innerHTML += `<div class="msg user">You: ${text}</div>`;
+            
+            const res = await fetch('http://localhost:8000/api/chat', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({text, language: lang.value, model: 'llama3'})
+            });
+            
+            const data = await res.json();
+            chat.innerHTML += `<div class="msg ai">AI: ${data.reply}</div>`;
+            
+            if (data.voice_url) {
+                status.textContent = 'Playing...';
+                const audio = new Audio('http://localhost:8000' + data.voice_url);
+                audio.play();
+                audio.onended = () => status.textContent = 'Ready';
+            } else {
+                status.textContent = 'Ready';
+            }
+        };
+    </script>
+</body>
+</html>

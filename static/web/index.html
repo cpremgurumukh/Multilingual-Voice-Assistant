@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Voice Assistant - Multi-Channel</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 900px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 90vh;
+            max-height: 700px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .language-select {
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 2px solid white;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .language-select:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .language-select option {
+            color: #333;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #4ade80;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f9fafb;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            gap: 10px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.assistant .message-content {
+            background: white;
+            color: #333;
+            border: 1px solid #e5e7eb;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .message.user .message-avatar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .message.assistant .message-avatar {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .message-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 4px;
+            font-size: 11px;
+            color: #6b7280;
+        }
+
+        .tool-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            background: #dbeafe;
+            color: #1e40af;
+            border-radius: 4px;
+            font-size: 10px;
+            margin-left: 8px;
+        }
+
+        .input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .input-field {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-size: 15px;
+            transition: all 0.3s;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-voice {
+            background: #10b981;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            padding: 0;
+            justify-content: center;
+        }
+
+        .btn-voice:hover {
+            background: #059669;
+            transform: scale(1.1);
+        }
+
+        .btn-voice.recording {
+            background: #ef4444;
+            animation: recordPulse 1s infinite;
+        }
+
+        @keyframes recordPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 12px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #9ca3af;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+
+        .error-message {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #ef4444;
+        }
+
+        .welcome-screen {
+            text-align: center;
+            padding: 40px 20px;
+            color: #6b7280;
+        }
+
+        .welcome-screen h2 {
+            color: #374151;
+            margin-bottom: 10px;
+        }
+
+        .welcome-screen p {
+            margin-bottom: 20px;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .feature-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .feature-card h3 {
+            color: #667eea;
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+
+        .feature-card p {
+            font-size: 13px;
+            color: #6b7280;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        function App() {
+            const [messages, setMessages] = useState([]);
+            const [inputText, setInputText] = useState('');
+            const [language, setLanguage] = useState('en-US');
+            const [isTyping, setIsTyping] = useState(false);
+            const [isRecording, setIsRecording] = useState(false);
+            const [error, setError] = useState(null);
+            const [isConnected, setIsConnected] = useState(true);
+            
+            const chatContainerRef = useRef(null);
+            const recognitionRef = useRef(null);
+            const synthesisRef = useRef(window.speechSynthesis);
+
+            // Initialize speech recognition
+            useEffect(() => {
+                if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                    recognitionRef.current = new SpeechRecognition();
+                    recognitionRef.current.continuous = false;
+                    recognitionRef.current.interimResults = false;
+
+                    recognitionRef.current.onresult = (event) => {
+                        const transcript = event.results[0][0].transcript;
+                        setInputText(transcript);
+                        setIsRecording(false);
+                        // Auto-send after recording
+                        handleSendMessage(transcript);
+                    };
+
+                    recognitionRef.current.onerror = () => {
+                        setIsRecording(false);
+                        setError('Speech recognition error. Please try again.');
+                    };
+
+                    recognitionRef.current.onend = () => {
+                        setIsRecording(false);
+                    };
+                }
+            }, []);
+
+            // Scroll to bottom on new messages
+            useEffect(() => {
+                if (chatContainerRef.current) {
+                    chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+                }
+            }, [messages, isTyping]);
+
+            const handleSendMessage = async (text = inputText) => {
+                if (!text.trim()) return;
+
+                const userMessage = {
+                    role: 'user',
+                    content: text,
+                    timestamp: new Date().toISOString()
+                };
+
+                setMessages(prev => [...prev, userMessage]);
+                setInputText('');
+                setIsTyping(true);
+                setError(null);
+
+                try {
+                    const response = await fetch('/api/chat', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            text: text,
+                            language: language
+                        })
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('Failed to get response');
+                    }
+
+                    const data = await response.json();
+
+                    const assistantMessage = {
+                        role: 'assistant',
+                        content: data.reply,
+                        timestamp: new Date().toISOString(),
+                        intent: data.intent,
+                        toolCalls: data.tool_calls,
+                        voiceUrl: data.voice_url
+                    };
+
+                    setMessages(prev => [...prev, assistantMessage]);
+
+                    // Speak response using browser TTS
+                    if (synthesisRef.current && data.reply) {
+                        const utterance = new SpeechSynthesisUtterance(data.reply);
+                        utterance.lang = language;
+                        synthesisRef.current.cancel();
+                        synthesisRef.current.speak(utterance);
+                    }
+
+                } catch (err) {
+                    setError('Failed to send message. Please try again.');
+                    console.error('Error:', err);
+                } finally {
+                    setIsTyping(false);
+                }
+            };
+
+            const handleVoiceInput = () => {
+                if (!recognitionRef.current) {
+                    setError('Speech recognition not supported in this browser.');
+                    return;
+                }
+
+                if (isRecording) {
+                    recognitionRef.current.stop();
+                } else {
+                    setIsRecording(true);
+                    recognitionRef.current.lang = language;
+                    recognitionRef.current.start();
+                }
+            };
+
+            const handleKeyPress = (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSendMessage();
+                }
+            };
+
+            return (
+                <div className="app-container">
+                    <div className="header">
+                        <h1>🎙️ AI Voice Assistant</h1>
+                        <div className="header-controls">
+                            <select 
+                                className="language-select" 
+                                value={language}
+                                onChange={(e) => setLanguage(e.target.value)}
+                            >
+                                <option value="en-US">🇺🇸 English</option>
+                                <option value="hi-IN">🇮🇳 हिन्दी</option>
+                                <option value="te-IN">🇮🇳 తెలుగు</option>
+                                <option value="ta-IN">🇮🇳 தமிழ்</option>
+                                <option value="es-ES">🇪🇸 Español</option>
+                            </select>
+                            <div className="status-indicator"></div>
+                        </div>
+                    </div>
+
+                    <div className="chat-container" ref={chatContainerRef}>
+                        {error && (
+                            <div className="error-message">
+                                ⚠️ {error}
+                            </div>
+                        )}
+
+                        {messages.length === 0 && (
+                            <div className="welcome-screen">
+                                <h2>Welcome to AI Voice Assistant!</h2>
+                                <p>Your multi-lingual, intelligent conversational assistant</p>
+                                
+                                <div className="feature-grid">
+                                    <div className="feature-card">
+                                        <h3>🌍 Multi-lingual</h3>
+                                        <p>Supports English, Hindi, Telugu, Tamil, and Spanish</p>
+                                    </div>
+                                    <div className="feature-card">
+                                        <h3>🎤 Voice-enabled</h3>
+                                        <p>Speak naturally and hear responses</p>
+                                    </div>
+                                    <div className="feature-card">
+                                        <h3>🧠 Smart Memory</h3>
+                                        <p>Remembers your preferences and context</p>
+                                    </div>
+                                    <div className="feature-card">
+                                        <h3>🔧 Tool Use</h3>
+                                        <p>Can perform calculations, set reminders, and more</p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {messages.map((msg, idx) => (
+                            <div key={idx} className={`message ${msg.role}`}>
+                                <div className="message-avatar">
+                                    {msg.role === 'user' ? '👤' : '🤖'}
+                                </div>
+                                <div>
+                                    <div className="message-content">
+                                        {msg.content}
+                                        {msg.toolCalls && msg.toolCalls.length > 0 && (
+                                            <span className="tool-badge">
+                                                🔧 {msg.toolCalls[0].tool}
+                                            </span>
+                                        )}
+                                    </div>
+                                    {msg.intent && (
+                                        <div className="message-info">
+                                            Intent: {msg.intent}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        ))}
+
+                        {isTyping && (
+                            <div className="message assistant">
+                                <div className="message-avatar">🤖</div>
+                                <div className="message-content">
+                                    <div className="typing-indicator">
+                                        <div className="typing-dot"></div>
+                                        <div className="typing-dot"></div>
+                                        <div className="typing-dot"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="input-container">
+                        <div className="input-row">
+                            <input
+                                type="text"
+                                className="input-field"
+                                placeholder="Type your message or use voice..."
+                                value={inputText}
+                                onChange={(e) => setInputText(e.target.value)}
+                                onKeyPress={handleKeyPress}
+                                disabled={isTyping}
+                            />
+                            <button
+                                className={`btn btn-voice ${isRecording ? 'recording' : ''}`}
+                                onClick={handleVoiceInput}
+                                title={isRecording ? 'Stop recording' : 'Start voice input'}
+                            >
+                                {isRecording ? '⏹️' : '🎤'}
+                            </button>
+                            <button
+                                className="btn btn-primary"
+                                onClick={() => handleSendMessage()}
+                                disabled={!inputText.trim() || isTyping}
+                            >
+                                Send 📤
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
