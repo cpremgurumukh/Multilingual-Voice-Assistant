@@ -38,7 +38,7 @@ class TTSConfig(BaseSettings):
 
 class TelegramConfig(BaseSettings):
     """Telegram bot configuration"""
-    bot_token: str = Field(default="8551717919:AAHZRB0YjmUvNIeV3PTYKK-vDV5QqFcVsEA", env="TELEGRAM_BOT_TOKEN")
+    bot_token: str = Field(default="Your_Telegram_Bot_Token", env="TELEGRAM_BOT_TOKEN")
     enabled: bool = Field(default=True, env="TELEGRAM_ENABLED")
     webhook_url: Optional[str] = Field(default=None, env="TELEGRAM_WEBHOOK_URL")
     use_webhook: bool = Field(default=False, env="TELEGRAM_USE_WEBHOOK")
@@ -114,3 +114,4 @@ class Settings(BaseSettings):
 
 # Global settings instance
 settings = Settings()
+
